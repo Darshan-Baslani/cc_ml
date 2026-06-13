@@ -1,0 +1,12 @@
+Alice,Math,85
+Alice,English,92
+Alice,Science,88
+Bob,Math,45
+Bob,English,52
+Bob,Science,48
+Charlie,Math,95
+Charlie,English,98
+Charlie,Science,96
+David,Math,75
+David,English,68
+David,Science,72

@@ -1,0 +1,5 @@
+Hello World
+Hello Hadoop
+Hadoop is a framework for distributed storage and distributed processing.
+Hadoop MapReduce is used for processing data!
+WordCount and WordFrequency will count these words.
