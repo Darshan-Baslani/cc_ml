@@ -11,8 +11,10 @@ This guide provides a comprehensive walkthrough of the Hadoop Python programs in
 4. [Program 3: MaxTemperature](#4-program-3-maxtemperature)
 5. [Program 4: StudentGrades](#5-program-4-studentgrades)
 6. [Program 5: HDFS Operations Utility](#6-program-5-hdfs-operations-utility)
-7. [Execution Script: run_python_jobs.sh](#7-execution-script-run_python_jobssh)
-8. [How to Execute on Ubuntu](#8-how-to-execute-on-ubuntu)
+7. [Program 6: Matrix Multiplication](#7-program-6-matrix-multiplication)
+8. [Program 7: Uber Trips Analysis](#8-program-7-uber-trips-analysis)
+9. [Execution Script: run_python_jobs.sh](#9-execution-script-run_python_jobssh)
+10. [How to Execute on Ubuntu](#10-how-to-execute-on-ubuntu)
 
 ---
 
@@ -368,7 +370,166 @@ def run_hdfs_cmd(cmd_list):
 
 ---
 
-## 7. Execution Script: `run_python_jobs.sh`
+## 7. Program 6: Matrix Multiplication
+
+This program performs matrix multiplication of two matrices (A and B) using MapReduce. The input contains the cell coordinates and values for both matrices.
+
+* **Input Data Structure ([matrix.txt](file:///mnt/Code/college_project/sem2_lab_programs/cloud/input/matrix.txt))**:
+  `matrix_name,row,col,value` (e.g. `A,0,0,1` or `B,0,0,7`)
+
+### A. Mapper: [matrix_mapper.py](file:///mnt/Code/college_project/sem2_lab_programs/cloud/python/matrix_mapper.py)
+* **Objective**: Emit components of the dot-product calculation mapped to each resulting output cell coordinates `(i, k)`.
+
+```python
+#!/usr/bin/env python3
+import sys
+
+# Matrix Dimensions
+# A is of size I x J, B is J x K. Result C is I x K.
+I = 2
+K = 2
+
+for line in sys.stdin:
+    line = line.strip()
+    if not line:
+        continue
+    
+    tokens = line.split(',')
+    if len(tokens) >= 4:
+        try:
+            matrix = tokens[0].strip()
+            row = int(tokens[1].strip())
+            col = int(tokens[2].strip())
+            val = float(tokens[3].strip())
+            
+            if matrix == 'A':
+                # A[i, j] contributes to C[i, k] for all k
+                for k in range(K):
+                    print(f"{row},{k}\tA,{col},{val}")
+            elif matrix == 'B':
+                # B[j, k] contributes to C[i, k] for all i
+                for i in range(I):
+                    print(f"{i},{col}\tB,{row},{val}")
+        except ValueError:
+            continue
+```
+
+### B. Reducer: [matrix_reducer.py](file:///mnt/Code/college_project/sem2_lab_programs/cloud/python/matrix_reducer.py)
+* **Objective**: Perform the dot product multiplication and summation for each output cell.
+
+```python
+#!/usr/bin/env python3
+import sys
+
+current_key = None
+A_vals = {}
+B_vals = {}
+
+for line in sys.stdin:
+    line = line.strip()
+    if not line:
+        continue
+    
+    try:
+        key, val_str = line.split('\t', 1)
+        matrix, index, val = val_str.split(',')
+        index = int(index)
+        val = float(val)
+    except ValueError:
+        continue
+    
+    if current_key == key:
+        if matrix == 'A':
+            A_vals[index] = val
+        elif matrix == 'B':
+            B_vals[index] = val
+    else:
+        if current_key:
+            cell_value = 0.0
+            for j in set(A_vals.keys()).intersection(B_vals.keys()):
+                cell_value += A_vals[j] * B_vals[j]
+            print(f"{current_key}\t{cell_value}")
+            
+        current_key = key
+        A_vals = {}
+        B_vals = {}
+        if matrix == 'A':
+            A_vals[index] = val
+        elif matrix == 'B':
+            B_vals[index] = val
+
+if current_key:
+    cell_value = 0.0
+    for j in set(A_vals.keys()).intersection(B_vals.keys()):
+        cell_value += A_vals[j] * B_vals[j]
+    print(f"{current_key}\t{cell_value}")
+```
+
+---
+
+## 8. Program 7: Uber Trips Analysis
+
+This program analyzes Uber ride details to count the total number of trips completed by each driver.
+
+* **Input Data Structure ([uber.txt](file:///mnt/Code/college_project/sem2_lab_programs/cloud/input/uber.txt))**:
+  `driver_id,trip_id,date,pickup_location,fare` (e.g. `D001,T1001,2026-06-01,Downtown,15.50`)
+
+### A. Mapper: [uber_mapper.py](file:///mnt/Code/college_project/sem2_lab_programs/cloud/python/uber_mapper.py)
+* **Objective**: Parse input ride transactions and emit the driver ID with a count of 1.
+
+```python
+#!/usr/bin/env python3
+import sys
+
+for line in sys.stdin:
+    line = line.strip()
+    if not line:
+        continue
+    
+    tokens = line.split(',')
+    if len(tokens) >= 1:
+        driver_id = tokens[0].strip()
+        if driver_id:
+            print(f"{driver_id}\t1")
+```
+
+### B. Reducer: [uber_reducer.py](file:///mnt/Code/college_project/sem2_lab_programs/cloud/python/uber_reducer.py)
+* **Objective**: Sum up all trips for each driver.
+
+```python
+#!/usr/bin/env python3
+import sys
+
+current_driver = None
+current_count = 0
+driver = None
+
+for line in sys.stdin:
+    line = line.strip()
+    if not line:
+        continue
+    
+    try:
+        driver, count = line.split('\t', 1)
+        count = int(count)
+    except ValueError:
+        continue
+    
+    if current_driver == driver:
+        current_count += count
+    else:
+        if current_driver:
+            print(f"{current_driver}\tTotal Trips: {current_count}")
+        current_driver = driver
+        current_count = count
+
+if current_driver == driver:
+    print(f"{current_driver}\tTotal Trips: {current_count}")
+```
+
+---
+
+## 9. Execution Script: `run_python_jobs.sh`
 
 The shell script [run_python_jobs.sh](file:///mnt/Code/college_project/sem2_lab_programs/cloud/run_python_jobs.sh) manages configuration and triggers the MapReduce jobs on your system.
 
@@ -415,7 +576,7 @@ hadoop jar "$STREAMING_JAR" \
 
 ---
 
-## 8. How to Execute on Ubuntu
+## 10. How to Execute on Ubuntu
 
 Here are the step-by-step instructions to run these scripts in Ubuntu.
 
@@ -468,6 +629,14 @@ Once successfully executed, output directories will be generated under the `outp
 * **StudentGrades Result**:
   ```bash
   cat output/py_grades/part-00000
+  ```
+* **Matrix Multiplication Result**:
+  ```bash
+  cat output/py_matrix/part-00000
+  ```
+* **Uber Trips Analysis Result**:
+  ```bash
+  cat output/py_uber/part-00000
   ```
 
 ---

@@ -48,4 +48,23 @@ hadoop jar "$STREAMING_JAR" \
   -output output/py_grades
 echo "StudentGrades output written to: output/py_grades/part-00000"
 
+echo -e "\n=== Running Program 7: Python Matrix Multiplication ==="
+hadoop jar "$STREAMING_JAR" \
+  -files python/matrix_mapper.py,python/matrix_reducer.py \
+  -mapper python/matrix_mapper.py \
+  -reducer python/matrix_reducer.py \
+  -input input/matrix.txt \
+  -output output/py_matrix
+echo "Matrix Multiplication output written to: output/py_matrix/part-00000"
+
+echo -e "\n=== Running Program 8: Python Uber Trips Analysis ==="
+hadoop jar "$STREAMING_JAR" \
+  -files python/uber_mapper.py,python/uber_reducer.py \
+  -mapper python/uber_mapper.py \
+  -reducer python/uber_reducer.py \
+  -input input/uber.txt \
+  -output output/py_uber
+echo "Uber Trips Analysis output written to: output/py_uber/part-00000"
+
 echo -e "\n=== All Python MapReduce jobs executed successfully! ==="
+
